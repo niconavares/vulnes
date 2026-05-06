@@ -1,0 +1,125 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-inter);
+  --font-mono: var(--font-jetbrains-mono);
+  --font-display: var(--font-display);
+
+  /* The Sovereign Command Center Palette */
+  --color-bg-primary: #070d1f;
+  --color-bg-secondary: #151b2d;
+  --color-bg-card: #191f31;
+  --color-bg-card-hover: #23293c;
+
+  --color-text-primary: #dce1fb;
+  --color-text-secondary: #bbc9cd;
+
+  --color-accent-cyan: #22d3ee;
+  --color-accent-cyan-light: #8aebff;
+  --color-accent-purple: #a855f7;
+  --color-accent-brand: #2fd9f4;
+
+  --color-severity-critical: #ffb4ab;
+  --color-severity-high: #f97316;
+  --color-severity-medium: #acbfff;
+  --color-severity-low: #859397;
+
+  --color-border: #3c494c;
+}
+
+@layer base {
+  :root {
+    --background: #070d1f;
+    --foreground: #dce1fb;
+  }
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans), sans-serif;
+  line-height: 1.6;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  line-height: 1.3;
+  padding-bottom: 0.1em;
+}
+
+@layer utilities {
+  .glass-card {
+    @apply bg-[#191f31]/80 backdrop-blur-[16px] border border-[#3c494c]/30 transition-all duration-300;
+  }
+
+  .glass-card:hover {
+    @apply bg-[#23293c]/90 border-[#3c494c]/60 shadow-[0_8px_32px_rgb(47,217,244,0.04)];
+  }
+
+  .text-gradient {
+    @apply bg-clip-text text-transparent bg-gradient-to-r from-[#8aebff] to-[#22d3ee];
+  }
+
+  .glow-red {
+    box-shadow: 0 0 40px rgba(255, 180, 171, 0.1);
+  }
+  .glow-cyan {
+    box-shadow: 0 0 40px rgba(34, 211, 238, 0.1);
+  }
+  .glow-purple {
+    box-shadow: 0 0 40px rgba(168, 85, 247, 0.1);
+  }
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes grid-move {
+    0% {
+      background-position: 0 0;
+    }
+    100% {
+      background-position: 0 50px;
+    }
+  }
+
+  .bg-premium-grid {
+    background-size: 50px 50px;
+    background-image:
+      linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  }
+}
+
+@keyframes grid-move {
+  0% { transform: translateY(0); }
+  100% { transform: translateY(40px); }
+}
+
+.bg-premium-grid {
+  background-image:
+    linear-gradient(to right, rgba(255,255,255,0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255,255,255,0.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #3f3f46;
+  border-radius: 10px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #52525b;
+}
