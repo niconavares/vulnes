@@ -1,76 +1,43 @@
-# ============================================
-# VulnES — Docker Compose (Self-Hosted en NUC)
-# ============================================
-#
-# Arquitectura:
-#   - web:     Next.js app (producción)
-#   - scraper: Python scraper en loop (cada hora)
-#
-# La base de datos usa Supabase Cloud (tier gratis, 0€)
-# Acceso via Tailscale (sin túnel público)
-#
-# USO:
-#   1. Copia .env.example a .env y rellena las variables
-#   2. docker compose up -d --build
-#   3. Accede via Tailscale + IP del NUC :3000
-#
-# ============================================
-
+# cp .env.example .env, rellenarlo y: docker compose up -d --build
 services:
-  # ── Next.js Web App ──
   web:
-    build:
-      context: ./web
-      dockerfile: Dockerfile
-      args:
-        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL}
-        NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY}
-    container_name: vulnes-web
+    build: ./web
     restart: unless-stopped
-    ports:
-      - "3000:3000"
+    # Solo en este equipo. Para abrirla, un proxy delante con HTTPS y límite de peticiones.
+    ports: ["127.0.0.1:3000:3000"]
     environment:
-      - NEXT_PUBLIC_SUPABASE_URL=${NEXT_PUBLIC_SUPABASE_URL}
-      - NEXT_PUBLIC_SUPABASE_ANON_KEY=${NEXT_PUBLIC_SUPABASE_ANON_KEY}
-      - SUPABASE_SERVICE_ROLE_KEY=${SUPABASE_SERVICE_ROLE_KEY}
-      - SCRAPER_SECRET=${SCRAPER_SECRET}
-      - SITE_URL=${SITE_URL:-https://vulnes.com}
-      - NODE_ENV=production
-    labels:
-      - "com.centurylinklabs.watchtower.enable=true"
+      SUPABASE_URL: ${SUPABASE_URL}
+      SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY}
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY}
+      SCRAPER_SECRET: ${SCRAPER_SECRET}
+      SITE_URL: ${SITE_URL:-http://localhost:3000}
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
 
-  # ── Ollama (IA local para análisis de CVEs) ──
-  ollama:
-    image: ollama/ollama
-    container_name: ollama
-    restart: unless-stopped
-    cpus: 1.5
-    environment:
-      - OLLAMA_NUM_PARALLEL=1
-      - OLLAMA_NUM_THREADS=2        # Limitar a 2 threads CPU (NUC i5 tiene 4 cores)
-      - OLLAMA_KEEP_ALIVE=2m        # Descargar modelo a los 2min (scraper corre cada hora)
-    volumes:
-      - ollama_data:/root/.ollama
-
-  # ── Python CVE Scraper (runs every hour) ──
   scraper:
-    build:
-      context: ./scraper
-      dockerfile: Dockerfile
-    container_name: vulnes-scraper
+    build: ./scraper
     restart: unless-stopped
-    command: ["bash", "cron_runner.sh"]
+    depends_on: [web, ollama]
     environment:
-      - OLLAMA_URL=http://ollama:11434
-      - OLLAMA_MODEL=${OLLAMA_MODEL:-gemma2:2b}
-      - NVD_API_KEY=${NVD_API_KEY}
-      - SCRAPER_SECRET=${SCRAPER_SECRET}
-      - NEXT_PUBLIC_SITE_URL=http://vulnes-web:3000
-      - SCRAPER_INTERVAL_SECONDS=${SCRAPER_INTERVAL_SECONDS:-3600}
-    depends_on:
-      - web
-      - ollama
+      WEB_URL: http://web:3000
+      OLLAMA_URL: http://ollama:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-gemma2:2b}
+      NVD_API_KEY: ${NVD_API_KEY:-}
+      SCRAPER_SECRET: ${SCRAPER_SECRET}
+      SCRAPER_INTERVAL_SECONDS: ${SCRAPER_INTERVAL_SECONDS:-3600}
+    volumes: ["memoria:/datos"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
 
+  ollama:
+    image: ollama/ollama:0.40.26
+    restart: unless-stopped
+    cpus: 1.5   # para no ahogar un equipo pequeño
+    environment:
+      OLLAMA_NUM_PARALLEL: 1
+      OLLAMA_KEEP_ALIVE: 5m   # suelta la memoria cuando acaba el repaso
+    volumes: ["modelos:/root/.ollama"]
 
 volumes:
-  ollama_data:
+  memoria:
+  modelos:

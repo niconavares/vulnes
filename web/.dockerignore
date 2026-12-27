@@ -1,9 +1,7 @@
 node_modules
 .next
-.git
-.env
-.env.local
-.env*.local
+pruebas
 *.md
 Dockerfile
 .dockerignore
+.env*

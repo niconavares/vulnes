@@ -1,146 +1,120 @@
-# VulnES — Plataforma CVE en Español, Self-Hosted con IA
+<p><picture><source media="(max-width: 860px)" srcset=".github/img/portada-movil.svg"><img src=".github/img/portada.svg" width="100%" alt="VulnES. Dos días de diciembre, 726 fallos graves. Solo 6 se estaban usando ya. Esto los pone primero, y en español."></picture></p>
 
-> Seguimiento automatizado de vulnerabilidades críticas, traducidas y analizadas en español por un LLM local. Coste: 0€/mes.
+**[Mi web](https://nicolasnavares.es)** &nbsp;·&nbsp; [La nota no basta](#la-nota-no-basta) &nbsp;·&nbsp; [El modelo escribe, pero no decide](#el-modelo-escribe-pero-no-decide) &nbsp;·&nbsp; [Probarlo](#probarlo) &nbsp;·&nbsp; [English](#in-english)
 
-![Stack](https://img.shields.io/badge/Next.js-15-black?logo=nextdotjs) ![Python](https://img.shields.io/badge/Python-3.11-blue?logo=python) ![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL-3ECF8E?logo=supabase) ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker) ![Ollama](https://img.shields.io/badge/Ollama-gemma2:2b-FF6B35)
+Cada hora lee lo que publica [NVD](https://nvd.nist.gov), la base de datos de vulnerabilidades de Estados Unidos, y se queda con lo grave. Pone arriba lo que [CISA](https://www.cisa.gov/known-exploited-vulnerabilities-catalog) ya ha visto en ataques. Un modelo de lenguaje pequeño, en el propio equipo, lo cuenta en español.
 
----
+## La nota no basta
 
-## ¿Qué es VulnES?
+El 22 y el 23 de diciembre hubo 726 fallos graves: 721 recién publicados y 5 anteriores que CISA marcó esos días. Nadie puede mirar 726. De ellos, 6 ya se estaban usando:
 
-VulnES es una plataforma self-hosted que agrega diariamente las vulnerabilidades más críticas publicadas en **NVD** (National Vulnerability Database) y **CISA KEV** (Known Exploited Vulnerabilities), las analiza con un LLM local ejecutado en Ollama y publica los resultados en español en una web pública.
+| Fallo | Nota | Puesto, si se ordena por nota |
+|:--|--:|--:|
+| ServiceNow, [CVE-2026-138442](https://nvd.nist.gov/vuln/detail/CVE-2026-138442) | 10,0 | 1 |
+| Movable Type, [CVE-2026-125615](https://nvd.nist.gov/vuln/detail/CVE-2026-125615) | 9,8 | 44 |
+| Quantum CatDV, [CVE-2026-156441](https://nvd.nist.gov/vuln/detail/CVE-2026-156441) | 9,1 | 131 |
+| Movable Type, [CVE-2026-144980](https://nvd.nist.gov/vuln/detail/CVE-2026-144980) | 8,7 | 233 |
+| Quantum CatDV, [CVE-2026-156442](https://nvd.nist.gov/vuln/detail/CVE-2026-156442) | 8,1 | 368 |
+| **iOS y iPadOS, [CVE-2026-145459](https://nvd.nist.gov/vuln/detail/CVE-2026-145459)** | **7,0** | **715** |
 
-Diseñada para correr 24/7 en hardware modesto (un Intel NUC) y ser accesible desde cualquier lugar del mundo a coste cero.
+El de los iPhone saldría casi el último. Por eso VulnES ordena primero por si se está usando y después por nota.
 
-## Arquitectura
+<table>
+<tr>
+<td width="50%"><img src=".github/img/captura-hoy.png" width="100%" alt="La portada de VulnES: 726 fallos graves en dos días, estos 6 van primero, y un punto por cada fallo."></td>
+<td width="50%"><img src=".github/img/captura-ios.png" width="100%" alt="La ficha del fallo de iOS: resumen, qué hacer, el aviso original y, al lado, la nota y cómo se ataca."></td>
+</tr>
+<tr>
+<td valign="top">Cada punto es un fallo, de más nota a menos. En naranja, los que ya se usan.</td>
+<td valign="top">Al lado del texto, los datos oficiales. El vector CVSS se explica con palabras: por dónde se ataca, si hace falta cuenta y qué consigue quien entra.</td>
+</tr>
+</table>
 
+## El modelo escribe, pero no decide
+
+| Dato | Quién lo pone |
+|:--|:--|
+| La nota y la gravedad | Quien publica el fallo. NVD la recoge |
+| Si ya se está usando, o si hay una prueba pública | CISA |
+| Qué versión lo arregla | Quien publica el fallo |
+| Título, resumen y qué hacer | El modelo |
+
+Un modelo pequeño se inventa cosas. Si escribe una versión, un código CVE o un enlace que no está en el aviso, ese texto no se publica: la ficha sale con el aviso original, en inglés.
+
+```text
+El aviso      This issue is fixed in iOS 27.3.1 and iPadOS 27.3.1.
+El modelo     Se arregla en la 99.1.2.
+Resultado     No sale: 99.1.2 no está en el aviso.
 ```
-Internet
-   │
-   ▼
-Cloudflare Tunnel  ←── HTTPS gratuito, sin abrir puertos
-   │
-   ▼
-┌─────────────────────── Intel NUC ────────────────────────────┐
-│                                                              │
-│  ┌────────────────┐    ┌──────────────────┐    ┌──────────┐ │
-│  │  vulnes-web    │    │  vulnes-scraper  │    │  Ollama  │ │
-│  │  Next.js 15    │    │  Python + Cron   │    │ gemma2:2b│ │
-│  │  Puerto 3000   │    │  Cada hora       │    │ local LLM│ │
-│  └───────┬────────┘    └────────┬─────────┘    └────┬─────┘ │
-│          │                      │                   │        │
-│          └──────────────────────┼───────────────────┘        │
-│                                 ▼                            │
-│                    Supabase Cloud (PostgreSQL)               │
-└──────────────────────────────────────────────────────────────┘
-```
 
-## Características
+Es un caso de [las pruebas](scraper/pruebas/test_main.py), no una respuesta real.
 
-- **Scraping automático cada hora** desde NVD API v2 con manejo de rate limits y reintentos exponenciales
-- **Integración CISA KEV**: marca las vulnerabilidades activamente explotadas en la práctica
-- **Análisis con LLM local (Ollama + gemma2:2b)**: genera en español resumen ejecutivo, análisis técnico, soluciones y score de impacto — sin enviar datos a APIs externas de pago
-- **Web Next.js 15** con TypeScript, Prisma y Supabase — SSR, SEO optimizado, RSS feed
-- **Cloudflare Tunnel** para acceso público sin abrir puertos ni pagar servidor
-- **0€/mes** — todo self-hosted sobre hardware propio
+El aviso también es texto de un desconocido. Por eso el modelo no tiene ninguna herramienta a mano: solo devuelve tres textos, y la web los pinta como texto.
 
-## Stack Técnico
+## Lo que corregí
 
-| Capa | Tecnología |
-|------|-----------|
-| Frontend | Next.js 15, TypeScript, Tailwind CSS |
-| ORM | Prisma |
-| Base de datos | Supabase (PostgreSQL managed) |
-| Scraper | Python 3.11, Requests, APScheduler |
-| LLM local | Ollama + gemma2:2b |
-| Contenedores | Docker Compose |
-| Acceso público | Cloudflare Tunnel (Zero Trust) |
-| Hardware | Intel NUC (self-hosted, 24/7) |
+La primera versión es de mayo de 2026. La repasé en diciembre y encontré esto:
 
-## Despliegue en 5 pasos
+| Antes | Ahora |
+|:--|:--|
+| **La gravedad**<br>La decidía el modelo leyendo la descripción | Sale de la ficha oficial |
+| **Lo que se perdía**<br>617 fallos graves de 721. El filtro de NVD solo mira la nota CVSS 3 principal | Se lee todo y se filtra aquí |
+| **Si el modelo fallaba**<br>El fallo no se publicaba | Sale igual, y el texto se vuelve a pedir |
+| **Los permisos de la base de datos**<br>No estaban escritos | Están en [`esquema.sql`](supabase/esquema.sql) y probados: con la clave pública no se puede escribir |
+| **Las piezas de la propia web**<br>490 paquetes y 23 avisos de seguridad, 2 críticos | 81 paquetes y ninguno, a 27 de diciembre |
 
-### 1. Prerrequisitos
+## Probarlo
+
+Sin base de datos ni claves, con los fallos reales de esos dos días:
 
 ```bash
-docker --version        # Docker 24+
-docker compose version  # Compose v2
+cd web
+npm ci
+npm run dev
 ```
 
-### 2. Clonar y configurar entorno
-
-```bash
-git clone https://github.com/niconavares/vulnes.git
-cd vulnes
-cp .env.example .env
-nano .env   # rellena tus claves (ver .env.example)
-```
-
-### 3. Crear Cloudflare Tunnel (acceso público gratuito)
-
-1. Crea una cuenta en [cloudflare.com](https://cloudflare.com)
-2. Ve a **Zero Trust → Networks → Tunnels → Create a tunnel**
-3. Selecciona Docker y copia el token generado
-4. Añade una **Public Hostname** apuntando a `vulnes-web:3000`
-5. Pega el token en `CLOUDFLARE_TUNNEL_TOKEN` en tu `.env`
-
-### 4. Configurar Supabase
-
-1. Crea un proyecto gratuito en [supabase.com](https://supabase.com)
-2. Ve a **Settings → API** y copia la URL, anon key y service role key
-3. Pégalas en tu `.env`
-
-### 5. Lanzar
+Entero, con sus datos al día: ejecutar [`esquema.sql`](supabase/esquema.sql) en un proyecto de Supabase, copiar `.env.example` a `.env`, rellenarlo y levantarlo.
 
 ```bash
 docker compose up -d --build
 ```
 
-La web estará disponible en tu dominio público. El scraper ejecuta automáticamente cada hora.
-
-## Variables de entorno
-
-Copia `.env.example` a `.env` y configura:
-
-```env
-NEXT_PUBLIC_SUPABASE_URL=https://xxxxx.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=tu-anon-key
-SUPABASE_SERVICE_ROLE_KEY=tu-service-role-key
-SITE_URL=https://tu-dominio.com
-OLLAMA_MODEL=gemma2:2b
-NVD_API_KEY=tu-nvd-api-key   # Opcional, mejora el rate limit
-SCRAPER_SECRET=clave-secreta-interna
-SCRAPER_INTERVAL_SECONDS=3600
-CLOUDFLARE_TUNNEL_TOKEN=tu-token
-```
-
-## Comandos útiles
+## Comprobarlo
 
 ```bash
-# Ver estado de los contenedores
-docker compose ps
-
-# Logs en tiempo real
-docker compose logs -f
-
-# Forzar ejecución del scraper ahora
-docker compose exec scraper python main.py
-
-# Reiniciar solo el scraper
-docker compose restart scraper
-
-# Actualizar tras cambios de código
-docker compose up -d --build
+python3 -m unittest discover -s scraper/pruebas
+cd web && npm test
 ```
 
-## Recursos (Intel NUC)
+Son 39 pruebas y no salen a internet. Usan fallos reales de esa semana y un PostgreSQL de verdad, en memoria, para los permisos.
 
-| Servicio | RAM aprox. |
-|---------|-----------|
-| vulnes-web (Next.js) | ~300 MB |
-| vulnes-scraper (Python) | ~100 MB |
-| Ollama + gemma2:2b | ~2 GB |
-| Cloudflare Tunnel | ~50 MB |
+## Límites
 
-## Licencia
+- **Que CISA no lo marque no significa que nadie lo use.**
+- **El freno pilla datos inventados, no una explicación mala.** Cada ficha dice qué parte ha escrito el modelo.
+- **No sabe qué programas tienes.** Eso lo tiene que cruzar una persona.
+- **Lo que falta por probar.** Desde los cambios lo he pasado contra NVD de verdad, con un modelo de mentira. Con Supabase y Ollama de verdad, todavía no.
 
-MIT — libre para usar, modificar y distribuir.
+## In English
+
+<details>
+<summary><b>726 serious vulnerabilities in two days. Six were already being exploited</b><br></summary>
+<br>
+
+VulnES reads NVD every hour, keeps the serious entries and puts first the ones CISA has already seen in attacks. A small local language model explains them in Spanish.
+
+On 22 and 23 December 2026 there were 726 high or critical CVEs. Six were in CISA's Known Exploited Vulnerabilities catalogue. The iOS one scored 7.0: sorted by score, it would have come 715th.
+
+The model writes, but it does not decide. Score, exploitation status and fixed versions come from the official record. If the model writes a version, a CVE or a link that is not in the advisory, that text is dropped.
+
+When I reviewed the first version in December I found that the model was setting the severity, and that the NVD filter I used only looks at the primary CVSS 3 score: it was missing 617 of 721 serious CVEs. Both are fixed, with 39 tests that run on real CVEs from that week.
+
+To try it without any keys: `cd web && npm ci && npm run dev`.
+
+</details>
+
+This product uses data from the NVD API but is not endorsed or certified by the NVD.
+
+<br>
+
+<a href="https://nicolasnavares.es"><picture><source media="(max-width: 860px)" srcset=".github/img/pie-movil.svg"><img src=".github/img/pie.svg" width="100%" alt="Nicolás Navares, analista de ciberseguridad junior. Busco mi primer puesto en un SOC o en un Blue Team. nicolasnavares.es"></picture></a>

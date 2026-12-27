@@ -1,30 +1,7 @@
-# Environment
 .env
 .env.local
-.env.*.local
-
-# Node
-web/node_modules/
-web/.next/
-web/.pnpm-debug.log*
-web/npm-debug.log*
-web/*.pem
-
-# Python
-scraper/__pycache__/
-scraper/*.pyc
-scraper/*.pyo
-*.egg-info/
-dist/
-build/
-
-# Claude Code internal files
-AGENTS.md
-CLAUDE.md
-
-# OS
+node_modules/
+.next/
+__pycache__/
+*.pyc
 .DS_Store
-Thumbs.db
-
-# Docker
-*.log

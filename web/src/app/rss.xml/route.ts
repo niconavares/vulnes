@@ -1,49 +1,28 @@
-import { supabase } from "@/lib/supabase";
-import { NextResponse } from "next/server";
+import { lista } from "@/lib/datos";
+import { paraXml } from "@/lib/texto";
+
+export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const { data: cves } = await supabase
-    .from("cves")
-    .select("*")
-    .eq("publicado", true)
-    .order("fecha_publicacion", { ascending: false })
-    .limit(20);
-
-  const site_url = process.env.SITE_URL || "https://vulnes.com";
-
-  let rssItems = "";
-
-  if (cves) {
-    cves.forEach((cve) => {
-      rssItems += `
-        <item>
-          <title><![CDATA[${cve.cve_id} - ${cve.titulo_es ? cve.titulo_es : "Alerta de Vulnerabilidad"}]]></title>
-          <link>${site_url}/cve/${cve.slug}</link>
-          <guid>${site_url}/cve/${cve.slug}</guid>
-          <pubDate>${new Date(cve.fecha_publicacion).toUTCString()}</pubDate>
-          <description><![CDATA[${cve.resumen_ejecutivo}]]></description>
-          <category>CVE</category>
-        </item>
-      `;
-    });
-  }
-
-  const rssFeed = `<?xml version="1.0" encoding="UTF-8" ?>
-    <rss version="2.0">
-      <channel>
-        <title>VulnES - Inteligencia Global de Amenazas</title>
-        <link>${site_url}</link>
-        <description>Alimentación en tiempo real de vulnerabilidades, Día Ceros y exploits activos extraídos y analizados para el mundo hispanohablante.</description>
-        <language>es</language>
-        <lastBuildDate>${new Date().toUTCString()}</lastBuildDate>
-        ${rssItems}
-      </channel>
-    </rss>
-  `;
-
-  return new NextResponse(rssFeed, {
-    headers: {
-      "Content-Type": "text/xml",
-    },
-  });
+  const web = process.env.SITE_URL ?? "http://localhost:3000";
+  const { fichas } = await lista({ cuantos: 30 });
+  const entradas = fichas.map((f) => `
+    <item>
+      <title>${paraXml(`${f.cve_id}: ${f.titulo ?? f.original.slice(0, 120)}`)}</title>
+      <link>${web}/cve/${f.cve_id}</link>
+      <guid>${web}/cve/${f.cve_id}</guid>
+      <pubDate>${new Date(f.publicado).toUTCString()}</pubDate>
+      <description>${paraXml(f.resumen ?? f.original)}</description>
+    </item>`);
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>VulnES</title>
+    <link>${web}</link>
+    <description>Los fallos graves que publica NVD, en español. Primero los que ya se están usando.</description>
+    <language>es</language>${entradas.join("")}
+  </channel>
+</rss>
+`;
+  return new Response(xml, { headers: { "Content-Type": "application/rss+xml; charset=utf-8" } });
 }
